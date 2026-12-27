@@ -16,6 +16,9 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .options { display: grid; gap: .5rem; }
 .options > li { border: 1px solid var(--line); border-radius: .5rem; overflow: hidden; }
 .options button { border: 0; border-radius: 0; text-align: left; }
+.options button::after { content: 'Show steps \25BE'; display: block; margin-top: .25rem; color: var(--green); font-weight: 600; text-decoration: underline; }
+.options button[aria-expanded=true]::after { content: 'Hide steps \25B4'; }
+#results, .options button { scroll-margin-top: 38vh; } /* clear of the pinned map */
 .options button[aria-expanded=true] { background: #e6f2ea; }
 .options strong, .options span { display: block; }
 .steps { padding: .5rem .7rem; border-top: 1px solid var(--line); }
@@ -27,5 +30,6 @@ body { display: flex; flex-direction: column; }
 @media (min-width: 800px) {
   body { display: grid; grid-template-columns: 24rem 1fr; height: 100vh; }
   main { overflow-y: auto; }
+  #results, .options button { scroll-margin-top: 0; }
   #map { order: 0; position: relative; height: 100vh; }
 }

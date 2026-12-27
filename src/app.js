@@ -103,6 +103,7 @@ function option(legs, fastest) {
     for (const other of document.querySelectorAll('.steps')) other.hidden = true;
     steps.hidden = !open;
     button.ariaExpanded = String(open);
+    button.scrollIntoView({ block: 'nearest' }); // closing a card above can push this one under the map
     if (open) (await mapReady)?.showRoute(legs);
   });
   return el('li', {}, button, steps);
@@ -118,6 +119,9 @@ function render({ regular, active, incomplete }) {
   $('active-note').textContent = notes.join(' ');
   $('status').textContent = regular.length ? '' : active.length ? 'No public transport found.' : 'No route found.';
   $('results').hidden = !regular.length && !active.length;
+  // Open the first route so the steps and map are there without having to find them.
+  document.querySelector('.options button')?.click();
+  $('results').scrollIntoView();
 }
 
 // --- Search ---
