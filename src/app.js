@@ -1,9 +1,14 @@
 import * as provider from './transitous.js';
 import { search, walkingMs } from './rule.js';
+import { kindOf } from './modes.js';
 
 const $ = (id) => document.getElementById(id);
 const MINUTE = 60_000;
 const minutes = (ms) => Math.round(ms / MINUTE);
+const duration = (ms) => {
+  const min = minutes(ms), hours = Math.floor(min / 60);
+  return [hours && `${hours} h`, (min % 60 || !hours) && `${min % 60} min`].filter(Boolean).join(' ');
+};
 const clock = (ms) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
 // Provider text only ever reaches the page through here, as text and never as HTML.
@@ -81,22 +86,49 @@ function difference(end, fastest) {
   return min > 0 ? `+${min} min` : `${-min} min earlier`;
 }
 
-function step(leg) {
-  const time = `${clock(leg.start)} to ${clock(leg.end)}: `;
-  if (leg.mode === 'WALK') return el('li', {}, `${time}walk ${minutes(leg.end - leg.start)} min to ${leg.to.name}`);
-  const towards = leg.headsign ? ` towards ${leg.headsign}` : '';
-  return el('li', {}, `${time}${leg.mode.toLowerCase().replaceAll('_', ' ')} ${leg.line}${towards}, ${leg.from.name} to ${leg.to.name}`);
+const icon = (kind) => el('span', { className: 'icon', ariaHidden: 'true' }, kind.icon);
+
+function row(time, kind, ...text) {
+  const item = el('li', {}, el('time', {}, time), icon(kind), el('div', {}, ...text));
+  item.style.setProperty('--kind', kind.color);
+  return item;
+}
+
+// One row per leg, with waits between them and the arrival at the end.
+function timeline(legs) {
+  const rows = [];
+  legs.forEach((leg, i) => {
+    const wait = i ? leg.start - legs[i - 1].end : 0;
+    if (wait >= MINUTE) rows.push(el('li', { className: 'wait' }, `Wait ${duration(wait)}`));
+    const kind = kindOf(leg.mode);
+    const took = duration(leg.end - leg.start);
+    rows.push(leg.mode === 'WALK'
+      ? row(clock(leg.start), kind, el('strong', {}, `Walk ${took}`), `to ${leg.to.name}`)
+      : row(clock(leg.start), kind,
+        el('strong', {}, `${kind.name} ${leg.line}`, leg.headsign ? ` towards ${leg.headsign}` : ''),
+        `${leg.from.name} to ${leg.to.name}`,
+        el('small', {}, `${took}, arrives ${clock(leg.end)}`)));
+  });
+  rows.push(row(clock(legs.at(-1).end), { icon: '📍', color: 'transparent' }, el('strong', {}, `Arrive at ${legs.at(-1).to.name}`)));
+  return rows;
+}
+
+function chip(leg) {
+  const kind = kindOf(leg.mode);
+  const label = leg.mode === 'WALK' ? `${minutes(leg.end - leg.start)} min` : leg.line || kind.name;
+  const node = el('span', { className: 'chip', title: kind.name }, icon(kind), label);
+  node.style.setProperty('--kind', kind.color);
+  return node;
 }
 
 function option(legs, fastest) {
   const start = legs[0].start, end = legs.at(-1).end;
   const walking = `${minutes(walkingMs(legs))} min walking`;
-  const names = legs.map((l) => (l.mode === 'WALK' ? `walk ${minutes(l.end - l.start)}` : l.line || l.mode.toLowerCase()));
-  const steps = el('ol', { className: 'steps', hidden: true }, ...legs.map(step));
+  const steps = el('ol', { className: 'steps', hidden: true }, ...timeline(legs));
   const button = el('button', { type: 'button', ariaExpanded: 'false' },
-    el('strong', {}, `${clock(start)} to ${clock(end)}, ${minutes(end - start)} min`),
+    el('strong', {}, `${clock(start)} to ${clock(end)}, ${duration(end - start)}`),
     el('span', {}, fastest === null ? walking : `${difference(end, fastest)}, ${walking}`),
-    el('span', {}, names.join(', ')));
+    el('span', { className: 'chips' }, ...legs.map(chip)));
   button.addEventListener('click', async () => {
     const open = steps.hidden;
     for (const other of document.querySelectorAll('.options button')) other.ariaExpanded = 'false';

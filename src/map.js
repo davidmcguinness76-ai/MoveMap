@@ -1,4 +1,5 @@
 import * as maplibre from '../vendor/maplibre/maplibre-gl.mjs';
+import { kindOf } from './modes.js';
 
 const map = new maplibre.Map({
   container: 'map',
@@ -13,20 +14,32 @@ export async function showRoute(legs) {
   latest = legs;
   await ready;
   if (latest !== legs) return; // another route was chosen while the map loaded
+  const feature = (type, coordinates, properties) => ({ type: 'Feature', properties, geometry: { type, coordinates } });
   const data = {
     type: 'FeatureCollection',
-    features: legs.filter((leg) => leg.path.length > 1).map((leg) => ({
-      type: 'Feature',
-      properties: { walk: leg.mode === 'WALK' },
-      geometry: { type: 'LineString', coordinates: leg.path },
-    })),
+    features: [
+      ...legs.filter((leg) => leg.path.length > 1).map((leg) =>
+        feature('LineString', leg.path, { walk: leg.mode === 'WALK', color: kindOf(leg.mode).color })),
+      // A dot where each segment starts, and one at the end.
+      ...legs.map((leg) => feature('Point', [leg.from.lon, leg.from.lat], { color: kindOf(leg.mode).color })),
+      feature('Point', [legs.at(-1).to.lon, legs.at(-1).to.lat], { color: '#18211c' }),
+    ],
   };
   if (map.getSource('route')) {
     map.getSource('route').setData(data);
   } else {
+    const line = (id, filter, paint) => map.addLayer({
+      id, type: 'line', source: 'route', filter: ['all', ['==', ['geometry-type'], 'LineString'], filter],
+      layout: { 'line-join': 'round' }, paint,
+    });
     map.addSource('route', { type: 'geojson', data });
-    map.addLayer({ id: 'ride', type: 'line', source: 'route', filter: ['!', ['get', 'walk']], paint: { 'line-color': '#1f4fa3', 'line-width': 5 } });
-    map.addLayer({ id: 'walk', type: 'line', source: 'route', filter: ['get', 'walk'], paint: { 'line-color': '#17693a', 'line-width': 5, 'line-dasharray': [1, 1] } });
+    line('outline', true, { 'line-color': '#fff', 'line-width': 9 });
+    line('ride', ['!', ['get', 'walk']], { 'line-color': ['get', 'color'], 'line-width': 5 });
+    line('walk', ['get', 'walk'], { 'line-color': ['get', 'color'], 'line-width': 5, 'line-dasharray': [1, 0.6] });
+    map.addLayer({
+      id: 'stops', type: 'circle', source: 'route', filter: ['==', ['geometry-type'], 'Point'],
+      paint: { 'circle-radius': 6, 'circle-color': '#fff', 'circle-stroke-width': 3, 'circle-stroke-color': ['get', 'color'] },
+    });
   }
   const bounds = new maplibre.LngLatBounds();
   for (const leg of legs) {

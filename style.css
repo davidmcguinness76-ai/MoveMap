@@ -21,8 +21,19 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 #results, .options button { scroll-margin-top: 38vh; } /* clear of the pinned map */
 .options button[aria-expanded=true] { background: #e6f2ea; }
 .options strong, .options span { display: block; }
-.steps { padding: .5rem .7rem; border-top: 1px solid var(--line); }
-.steps li { padding: .3rem 0; }
+.options .chips { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .4rem; }
+.options .chip { display: inline-flex; align-items: center; gap: .25rem; padding: .1rem .5rem; border-radius: 1rem; background: var(--kind); color: #fff; font-size: .85rem; font-weight: 600; }
+.steps { padding: .8rem .7rem; border-top: 1px solid var(--line); }
+.steps li { display: grid; grid-template-columns: 3rem 2rem 1fr; column-gap: .6rem; position: relative; padding-bottom: 1rem; }
+.steps li:last-child { padding-bottom: 0; }
+/* The coloured bar joining one segment to the next. */
+.steps li:not(.wait, :last-child)::before { content: ''; position: absolute; left: calc(4.6rem - 2px); top: 0; bottom: 0; width: 4px; background: var(--kind); }
+.steps .icon { position: relative; display: grid; place-items: center; width: 2rem; height: 2rem; border: 3px solid var(--kind); border-radius: 50%; background: #fff; }
+.steps time { padding-top: .25rem; font-variant-numeric: tabular-nums; }
+.steps div { padding-top: .25rem; }
+.steps small { display: block; color: #4d5a53; }
+.steps .wait { display: block; padding: .35rem 0 .35rem 6.2rem; margin-bottom: .5rem; color: #4d5a53; font-style: italic; }
+.steps .wait::before { content: ''; position: absolute; left: calc(4.6rem - 2px); top: 0; bottom: 0; border-left: 4px dotted #9aa59f; }
 footer { margin-top: 1.5rem; font-size: .85rem; }
 /* Phones: the map stays in view above the list, so choosing a route visibly draws it. */
 body { display: flex; flex-direction: column; }
