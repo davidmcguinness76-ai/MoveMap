@@ -21,37 +21,41 @@ A journey planner for Ireland and the UK that puts walking first when it costs a
   - Always walk up to X minutes. Default 15.
   - Extra time limit P percent. Default 40.
 - Results:
-  - Active: up to 3 options, earliest arrival first, each showing its time difference and total walking minutes, e.g. "+8 min, 38 min walking".
+  - Active: up to 3 options, always including the one with the most walking, listed earliest arrival first. Each shows its time difference and total walking minutes, e.g. "+8 min, 38 min walking".
   - Regular: the routes as returned by the provider, always shown.
 - Selecting an option lists its steps and draws it on the map.
 - Visible attribution: a link to https://transitous.org/sources/, OpenStreetMap attribution, and a link to this repo as the contact route.
 
 ## The rule
 
-A stretch is a run of consecutive legs in one regular route containing at least one public transport leg. It can be the whole route. Its time runs from the start of its first leg to the end of its last leg, so walks and waits inside it count. Waiting before its first leg does not.
+A stretch is one or more consecutive public transport legs in a route, together with the walks directly before, between and after them. It can be the whole route. Its time runs from the start of its first leg to the end of its last leg, so walks and waits inside it count. Waiting before its first leg does not.
+
+A route can have several stretches replaced, for example walking to the station at one end and from the station at the other. Each stretch is judged on its own against the settings.
 
 1. Fetch the regular routes for the requested time.
-2. List every stretch of every route, and merge stretches with the same start and end points for walking lookups.
+2. List every stretch of every route.
 3. Discard a stretch if walking it in a straight line at 5 km/h would already exceed its allowance. The allowance is the larger of X and stretch time x (1 + P/100).
-4. Look up the real walking time for the remaining stretches, shortest straight-line distance first, within the request budget.
+4. Look up the real walking time for the remaining stretches, shortest straight-line distance first. Reuse a lookup whenever the start and end points match.
 5. Accept a stretch if its walking time is less than or equal to its allowance.
-6. Build the option:
+6. For each accepted stretch, build an option by replacing it:
    - Keep the legs before the stretch unchanged.
    - Start the walk when the previous leg ends. If the stretch begins the trip, start at the requested departure time.
-   - If public transport remains after the stretch, plan again from the end of the walk at its finish time, and use the earliest-arriving result. Otherwise append any remaining legs, shifted to follow the walk.
+   - If public transport remains after the stretch, plan again from the end of the walk at its finish time, and use the earliest-arriving result. Otherwise the option is complete.
    - If the stretch begins the trip and public transport follows, move the walk later to remove any wait before the next leg.
-7. Remove duplicates (same sequence of modes, services and stops) and any option already in the regular list.
-8. Compare each option's arrival with the earliest-arriving regular route. That is the time difference shown. Sort by arrival and keep the first 3.
+7. Repeat steps 2 to 6 on the part of the option after the walk, replacing the earliest accepted stretch each time (the longest, if several start together), until none is left. Keep both the option with one replacement and the final one. So a trip that is walkable at both ends gives three options: both ends, start only, and end only.
+8. Remove duplicates (same sequence of modes, services and stops) and any option already in the regular list.
+9. Compare each option's arrival with the earliest-arriving regular route. That is the time difference shown.
+10. Show up to 3 options. Always include the one with the most walking, fill the other places with the earliest arrivals, and list them earliest arrival first.
 
-The percentage applies to the stretch, not the whole trip. A longer walk that misses an infrequent connection can still produce an option, shown with its full delay.
+The percentage applies to each stretch, not the whole trip, so extra time from several walks adds up. A longer walk that misses an infrequent connection can still produce an option. The full delay is always shown.
 
-One stretch is replaced per option. Replacing two separate stretches in one route is out of scope for v1.
+Example, one stretch: Dublin Heuston to Trinity College is about 25 minutes by tram and 38 minutes on foot (+52%). At 40% the tram stays. At 55% the walk is offered.
 
-Example: Dublin Heuston to Trinity College is about 25 minutes by tram and 38 minutes on foot (+52%). At 40% the tram stays. At 55% the walk is offered.
+Example, both ends: bus to the station, train, then tram. If both the bus and tram stretches are within their allowances, the main option is walk, train, walk.
 
 ## Request budget
 
-At most 10 routing requests per search, including the first and any re-planning. Transitous asks projects above 720 requests a day to get in touch, so this allows about 70 searches a day. Place search waits for a pause in typing. If the budget runs out before every candidate is checked, the app says the active list may be incomplete.
+At most 15 routing requests per search, including the first and any re-planning. Transitous asks projects above 720 requests a day to get in touch, so this allows about 48 searches a day. Requests go first to completing options with every accepted stretch replaced, then to the single-replacement ones. Place search waits for a pause in typing. If the budget runs out before every candidate is checked, the app says the active list may be incomplete.
 
 ## Errors
 
@@ -70,7 +74,7 @@ At most 10 routing requests per search, including the first and any re-planning.
 
 ## Testing
 
-Node's built-in test runner, with saved responses and no live requests. Cases: the Heuston example at 40% and 55%; a short walk accepted by X alone; a stretch exactly at its limit; a missed connection re-planned; duplicates removed; a failed lookup; the request budget reached.
+Node's built-in test runner, with saved responses and no live requests. Cases: the Heuston example at 40% and 55%; a short walk accepted by X alone; a stretch exactly at its limit; walking at both ends of a train trip, including when the first walk changes the train caught; the most-walking option kept when three others arrive earlier; a missed connection re-planned; duplicates removed; a failed lookup; the request budget reached.
 
 Before release, check by hand on a phone-sized screen against the live service, using Cork to Trinity College and Taunton to Wells.
 
