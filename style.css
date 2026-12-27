@@ -1,0 +1,31 @@
+:root { color-scheme: light; --green: #17693a; --line: #c9d1cc; font: 16px/1.4 system-ui, sans-serif; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; color: #18211c; background: #fff; }
+main { padding: 1rem; }
+h1 { margin: 0 0 .5rem; font-size: 1.4rem; color: var(--green); }
+h2 { margin: 1.25rem 0 .5rem; font-size: 1.1rem; }
+form { display: grid; gap: .35rem; }
+input, button { font: inherit; width: 100%; min-height: 44px; padding: .5rem .7rem; border: 1px solid #77837c; border-radius: .5rem; }
+button { background: #fff; color: inherit; cursor: pointer; }
+button[type=submit] { margin-top: .5rem; background: var(--green); color: #fff; border: 0; font-weight: 600; }
+button:disabled { opacity: .6; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+.places button { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; text-align: left; }
+.settings { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; align-items: end; }
+.options { display: grid; gap: .5rem; }
+.options > li { border: 1px solid var(--line); border-radius: .5rem; overflow: hidden; }
+.options button { border: 0; border-radius: 0; text-align: left; }
+.options button[aria-expanded=true] { background: #e6f2ea; }
+.options strong, .options span { display: block; }
+.steps { padding: .5rem .7rem; border-top: 1px solid var(--line); }
+.steps li { padding: .3rem 0; }
+footer { margin-top: 1.5rem; font-size: .85rem; }
+/* Phones: the map stays in view above the list, so choosing a route visibly draws it. */
+body { display: flex; flex-direction: column; }
+#map { order: -1; position: sticky; top: 0; z-index: 1; flex: none; height: 38vh; }
+@media (min-width: 800px) {
+  body { display: grid; grid-template-columns: 24rem 1fr; height: 100vh; }
+  main { overflow-y: auto; }
+  #map { order: 0; position: relative; height: 100vh; }
+}
