@@ -23,6 +23,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .options strong, .options span { display: block; }
 .options .chips { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .4rem; }
 .options .chip { display: inline-flex; align-items: center; gap: .25rem; padding: .1rem .5rem; border-radius: 1rem; background: var(--kind); color: #fff; font-size: .85rem; font-weight: 600; }
+/* Over the limit: red, and always with words too. */
+.options .over { color: #b3261e; }
 .steps { padding: .8rem .7rem; border-top: 1px solid var(--line); }
 .steps li { display: grid; grid-template-columns: 3rem 2rem 1fr; column-gap: .6rem; position: relative; padding-bottom: 1rem; }
 .steps li:last-child { padding-bottom: 0; }

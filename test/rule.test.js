@@ -46,13 +46,16 @@ test('stretches take in the walks around them', () => {
   assert.deepEqual(stretches(legs), [{ i: 0, j: 3 }, { i: 0, j: 2 }, { i: 2, j: 3 }]);
 });
 
-test('Heuston to Trinity: tram at 40%, walk at 55%', async () => {
+test('Heuston to Trinity: over the limit at 40%, fits at 55%', async () => {
   const a = place('Heuston', 0), b = place('Trinity', 2.5);
   const input = { from: a, to: b };
   const make = () => fake({ routes: [[leg('TRAM', a, b, 5, 30, 'Red')]], walks: { 'Heuston>Trinity': 38 } });
-  assert.deepEqual((await run(make(), input)).active, []);
-  const { active } = await run(make(), { ...input, settings: { walkMin: 15, extraPct: 55 } });
+  const over = await run(make(), input);
+  assert.deepEqual(over.active.map(shape), ['WALK']);
+  assert.deepEqual(over.fallback, [{ kind: 'over', pct: 52 }]);
+  const { active, fallback } = await run(make(), { ...input, settings: { walkMin: 15, extraPct: 55 } });
   assert.deepEqual(active.map(shape), ['WALK']);
+  assert.equal(fallback, null);
 });
 
 test('a short walk is accepted however quick the bus is', async () => {
@@ -62,8 +65,8 @@ test('a short walk is accepted however quick the bus is', async () => {
 
 test('a walk exactly at the limit fits, one just over does not', async () => {
   const at20 = (min) => run(fake({ routes: [[bus(0, 20)]], walks: { 'Home>Station': min } }), { to: station });
-  assert.equal((await at20(28)).active.length, 1);
-  assert.equal((await at20(28.1)).active.length, 0);
+  assert.equal((await at20(28)).fallback, null);
+  assert.equal((await at20(28.1)).fallback[0].kind, 'over');
 });
 
 test('walks at both ends, start only and end only', async () => {
@@ -150,6 +153,62 @@ test('stops asking once the search has taken too long', async (t) => {
   assert.equal(result.regular.length, 1);
   assert.equal(result.incomplete, true);
   assert.equal(provider.calls.length, 1);
+});
+
+// A bus from Home to Work, 10 km away, with stops along the way.
+const far = place('Far', 10);
+const stopAt = (name, km, min) => ({ ...place(name, km), at: at(min) });
+const longBus = (stops) => ({ ...leg('BUS', home, far, 5, 35, '9'), stops });
+
+test('nothing fits: get off early and walk up to the always-walk minutes', async () => {
+  const provider = fake({
+    routes: [[longBus([stopAt('Five', 5, 20), stopAt('Nine', 9, 30), stopAt('Nearly', 9.8, 33)])]],
+    walks: { 'Five>Far': 62, 'Nine>Far': 14, 'Nearly>Far': 3 },
+  });
+  const { active, fallback } = await run(provider, { to: far });
+  assert.deepEqual(fallback, [{ kind: 'early' }]);
+  assert.deepEqual(active.map(shape), ['BUS WALK']);
+  assert.equal(active[0][0].to.name, 'Nine');
+  assert.equal(active[0][0].end, at(30));
+  assert.equal(active[0].at(-1).end, at(44));
+});
+
+test('with a very low walk setting, getting off early still beats a huge walk', async () => {
+  const provider = fake({
+    routes: [[longBus([stopAt('Nine', 9, 30)])]], walks: { 'Nine>Far': 14, 'Home>Far': 130 },
+  });
+  const { active, fallback } = await run(provider, { to: far, settings: { walkMin: 0, extraPct: 0 } });
+  assert.deepEqual(fallback, [{ kind: 'early' }]);
+  assert.equal(walkingMs(active[0]), 14 * MIN);
+});
+
+test('a swap only a little over the limit is shown as well as getting off early', async () => {
+  const provider = fake({
+    routes: [[longBus([stopAt('Nine', 9, 30)])]], walks: { 'Nine>Far': 14, 'Home>Far': 55 },
+  });
+  const { active, fallback } = await run(provider, { to: far });
+  assert.deepEqual(active.map(shape), ['BUS WALK', 'WALK']);
+  assert.deepEqual(fallback, [{ kind: 'early' }, { kind: 'over', pct: 84 }]);
+});
+
+test('getting off early replaces the old final walk and must add walking', async () => {
+  const end = place('End', 10.2);
+  const route = [longBus([stopAt('Nine', 9, 30)]), leg('WALK', far, end, 35, 38)];
+  const { active } = await run(fake({ routes: [route], walks: { 'Nine>End': 15 } }), { to: end });
+  assert.deepEqual(active.map(shape), ['BUS WALK']);
+  assert.equal(walkingMs(active[0]), 15 * MIN);
+});
+
+test('no stop suits: the closest swap is offered with its real percentage', async () => {
+  const provider = fake({ routes: [[longBus([])]], walks: { 'Home>Far': 130 } });
+  const { active, fallback } = await run(provider, { to: far });
+  assert.deepEqual(active.map(shape), ['WALK']);
+  assert.deepEqual(fallback, [{ kind: 'over', pct: 334 }]);
+});
+
+test('no fallback when something already fits', async () => {
+  const { fallback } = await run(fake({ routes: [[bus(0, 5)]], walks: { 'Home>Station': 14 } }), { to: station });
+  assert.equal(fallback, null);
 });
 
 test('no public transport: offers the direct walk, or nothing', async () => {

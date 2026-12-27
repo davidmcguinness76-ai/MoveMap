@@ -5,6 +5,10 @@ const MAX_REQUESTS = 15;
 const MAX_SEARCH_MS = 15_000; // no new requests after this, so one slow reply cannot stall a search
 const MAX_ACTIVE = 3;
 const WALK_ONLY_LIMIT = 4 * 60 * MINUTE;
+const DETOUR = 1.3; // streets are roughly this much longer than a straight line
+const FALLBACK_TRIES = 4;
+const MAX_OVER_PCT = 100; // a swap further over than this is only shown if there is nothing else
+const MIN_EARLY_WALK = 15; // minutes; getting off early may use this even if the setting is lower
 
 const isWalk = (leg) => leg.mode === 'WALK';
 const arrival = (legs) => legs.at(-1).end;
@@ -32,6 +36,8 @@ export function metres(a, b) {
   return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
 }
 
+const guessWalkMs = (a, b) => (DETOUR * metres(a, b)) / WALK_METRES_PER_MS;
+
 // Runs of public transport legs plus the walks touching them, from index `first` on.
 // Earliest start first, longest first when several start together.
 export function stretches(legs, first = 0) {
@@ -48,6 +54,13 @@ export function stretches(legs, first = 0) {
   return found;
 }
 
+// The part of a path up to the point nearest `place`.
+function pathUntil(path, place) {
+  const gap = ([lon, lat]) => metres({ lat, lon }, place);
+  const nearest = path.reduce((best, point, i) => (gap(point) < gap(path[best]) ? i : best), 0);
+  return path.slice(0, nearest + 1);
+}
+
 function pickActive(options, regular) {
   const seen = new Set(regular.map(signature));
   const unique = options.sort(byArrival).filter((legs) => {
@@ -60,7 +73,9 @@ function pickActive(options, regular) {
 }
 
 // provider: { plan(from, to, time, signal), walk(from, to, limitMs, signal) }
-// Returns { regular, active, incomplete }. Throws only if the first request fails.
+// Returns { regular, active, fallback, incomplete }. Throws only if the first request fails.
+// `fallback` is null when the active options fit the settings. Otherwise it explains each one:
+// { kind: 'early' } gets off early, { kind: 'over', pct } walks `pct` percent longer than the ride.
 export async function search({ from, to, time, settings, provider, signal }) {
   const began = Date.now();
   const regular = await provider.plan(from, to, time, signal);
@@ -103,9 +118,9 @@ export async function search({ from, to, time, settings, provider, signal }) {
 
   // The route with stretch {i, j} walked instead, or null if that is not worth it.
   // `next` is where the part after the walk begins.
-  async function replace(legs, { i, j }) {
+  async function replace(legs, { i, j }, limit) {
     const a = legs[i].from, b = legs[j].to;
-    const allowed = allowance(legs[j].end - legs[i].start, settings);
+    const allowed = limit ?? allowance(legs[j].end - legs[i].start, settings);
     if (metres(a, b) / WALK_METRES_PER_MS > allowed) return null;
     const walk = await getWalk(a, b, allowed);
     if (!walk || walk.ms > allowed) return null;
@@ -146,6 +161,52 @@ export async function search({ from, to, time, settings, provider, signal }) {
     }
   }
 
+  // Same service, but off a few stops sooner, walking up to the always-walk minutes (or 15).
+  async function getOffEarly(legs) {
+    const last = legs.findLastIndex((leg) => !isWalk(leg));
+    const limit = Math.max(settings.walkMin, MIN_EARLY_WALK) * MINUTE;
+    const spare = (stop) => Math.abs(limit - guessWalkMs(stop, to));
+    const stops = (legs[last]?.stops ?? [])
+      .filter((stop) => metres(stop, to) / WALK_METRES_PER_MS <= limit)
+      .sort((a, b) => spare(a) - spare(b))
+      .slice(0, FALLBACK_TRIES);
+    for (const stop of stops) {
+      const walk = await getWalk(stop, to, limit);
+      if (!walk || walk.ms > limit) continue;
+      const ride = { ...legs[last], to: stop, end: stop.at, path: pathUntil(legs[last].path, stop) };
+      const option = [...legs.slice(0, last), ride, walkLeg(stop, to, stop.at, walk)];
+      if (walkingMs(option) > walkingMs(legs)) return option;
+    }
+    return null;
+  }
+
+  // The swaps nearest to their limits, although over them. Earliest arrival wins.
+  async function closestSwap() {
+    const candidates = routes.flatMap((legs) => stretches(legs).map((stretch) => {
+      const a = legs[stretch.i].from, b = legs[stretch.j].to;
+      const ride = legs[stretch.j].end - legs[stretch.i].start;
+      const guess = guessWalkMs(a, b);
+      return { legs, stretch, ride, guess, key: `${placeKey(a)}>${placeKey(b)}`, over: guess - allowance(ride, settings) };
+    })).filter((c) => c.guess <= WALK_ONLY_LIMIT).sort((x, y) => x.over - y.over);
+    const tried = new Set();
+    let best = null;
+    for (const { legs, stretch, ride, guess, key } of candidates) {
+      if (tried.has(key)) continue;
+      if (tried.size === FALLBACK_TRIES) break;
+      tried.add(key);
+      const limit = Math.min(WALK_ONLY_LIMIT, 2 * guess + 30 * MINUTE);
+      const next = await replace(legs, stretch, limit);
+      if (!next || walkingMs(next.legs) <= walkingMs(legs)) continue;
+      if (!pickActive([next.legs], regular).length) continue;
+      const walk = await getWalk(legs[stretch.i].from, legs[stretch.j].to, limit);
+      if (walk.ms <= allowance(ride, settings)) continue; // it fitted, but was ruled out for another reason
+      if (!best || arrival(next.legs) < arrival(best.legs)) {
+        best = { legs: next.legs, pct: Math.ceil((walk.ms / ride - 1) * 100) };
+      }
+    }
+    return best;
+  }
+
   if (!regular.length) {
     const walk = await getWalk(from, to, WALK_ONLY_LIMIT);
     if (walk) options.push([walkLeg(from, to, time, walk)]);
@@ -163,5 +224,24 @@ export async function search({ from, to, time, settings, provider, signal }) {
     }
   }
 
-  return { regular, active: pickActive(options, regular), incomplete };
+  const active = pickActive(options, regular);
+  if (active.length || !regular.length) return { regular, active, fallback: null, incomplete };
+
+  const found = [];
+  for (const legs of routes) {
+    const early = await getOffEarly(legs);
+    if (!early || !pickActive([early], regular).length) continue;
+    found.push({ legs: early, why: { kind: 'early' } });
+    break;
+  }
+  const closest = await closestSwap();
+  if (closest && (!found.length || closest.pct <= MAX_OVER_PCT)) {
+    found.push({ legs: closest.legs, why: { kind: 'over', pct: closest.pct } });
+  }
+  return {
+    regular,
+    active: found.map((f) => f.legs),
+    fallback: found.length ? found.map((f) => f.why) : null,
+    incomplete,
+  };
 }

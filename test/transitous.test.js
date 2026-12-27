@@ -24,6 +24,16 @@ test('plan returns legs with real place names and times', async (t) => {
   assert.ok(Math.abs(legs[1].path[0][1] - 53.346) < 0.01);
 });
 
+test('plan keeps only stops where you can get off', async (t) => {
+  const data = saved('heuston-transit');
+  const stop = { name: 'Museum', lat: 53.348, lon: -6.286, arrival: '2027-01-12T09:06:00Z' };
+  data.itineraries[0].legs[1].intermediateStops = [stop, { ...stop, dropoffType: 'NOT_ALLOWED' }, { ...stop, cancelled: true }];
+  t.mock.method(globalThis, 'fetch', async () => reply(data));
+  const [legs] = await plan(heuston, trinity, 0);
+  assert.deepEqual(legs[1].stops, [{ name: 'Museum', lat: 53.348, lon: -6.286, at: Date.parse(stop.arrival) }]);
+  assert.deepEqual(legs[0].stops, []);
+});
+
 test('walk returns its duration, or null when nothing is in range', async (t) => {
   const fetch = t.mock.method(globalThis, 'fetch', async () => reply(saved('heuston-walk')));
   assert.equal((await walk(heuston, trinity, 45 * 60_000)).ms, 2305_000);

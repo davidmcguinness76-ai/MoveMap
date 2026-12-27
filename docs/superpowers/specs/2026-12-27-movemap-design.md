@@ -49,9 +49,18 @@ A route can have several stretches replaced, for example walking to the station 
 
 The percentage applies to each stretch, not the whole trip, so extra time from several walks adds up. A longer walk that misses an infrequent connection can still produce an option. The full delay is always shown.
 
-Example, one stretch: Dublin Heuston to Trinity College is about 25 minutes by tram and 38 minutes on foot (+52%). At 40% the tram stays. At 55% the walk is offered.
+Example, one stretch: Dublin Heuston to Trinity College is about 25 minutes by tram and 38 minutes on foot (+52%). At 40% the walk is only shown as a fallback, marked over the limit. At 55% the walk is offered.
 
 Example, both ends: bus to the station, train, then tram. If both the bus and tram stretches are within their allowances, the main option is walk, train, walk.
+
+## When nothing fits
+
+There should always be an active option with more walking, even if it is not a good one.
+
+1. Get off early: stay on the last service but leave at an earlier stop and walk the rest. Use the stop whose walk is nearest to X minutes without going over. If X is below 15, up to 15 minutes is used, with a red note.
+2. Closest swap: shown if there is no early stop, or as a second option if the walk is at most twice as long as the ride. Of the swaps nearest to their limits, use the earliest arrival. A red label gives the real percentage, for example "80% longer, above your 40% limit".
+
+Walks over 4 hours are never offered, so a trip with no usable stops and only long legs can still have no active option.
 
 ## Request budget
 
@@ -59,7 +68,7 @@ At most 15 routing requests per search, including the first and any re-planning.
 
 ## Errors
 
-- Nothing active fits: say so, and show the regular routes.
+- Nothing active fits: use the fallback below. If that finds nothing either, say so and show the regular routes.
 - A walking or re-planning request fails: drop that option and say the active list may be incomplete.
 - No regular routes, but a direct walk exists: show the walk.
 - No route at all: say so.

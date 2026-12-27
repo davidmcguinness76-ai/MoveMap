@@ -50,6 +50,10 @@ const toLeg = (leg) => ({
   end: Date.parse(leg.endTime),
   from: toPlace(leg.from),
   to: toPlace(leg.to),
+  // Places along the way where you can get off.
+  stops: (leg.intermediateStops ?? [])
+    .filter((s) => s.arrival && !s.cancelled && s.dropoffType !== 'NOT_ALLOWED')
+    .map((s) => ({ ...toPlace(s), at: Date.parse(s.arrival) })),
   path: decodePolyline(leg.legGeometry.points, leg.legGeometry.precision),
 });
 

@@ -121,13 +121,14 @@ function chip(leg) {
   return node;
 }
 
-function option(legs, fastest) {
+function option(legs, fastest, reason) {
   const start = legs[0].start, end = legs.at(-1).end;
   const walking = `${minutes(walkingMs(legs))} min walking`;
   const steps = el('ol', { className: 'steps', hidden: true }, ...timeline(legs));
   const button = el('button', { type: 'button', ariaExpanded: 'false' },
     el('strong', {}, `${clock(start)} to ${clock(end)}, ${duration(end - start)}`),
     el('span', {}, fastest === null ? walking : `${difference(end, fastest)}, ${walking}`),
+    ...(reason ? [el('strong', { className: reason.over ? 'over' : '' }, reason.text)] : []),
     el('span', { className: 'chips' }, ...legs.map(chip)));
   button.addEventListener('click', async () => {
     const open = steps.hidden;
@@ -141,12 +142,22 @@ function option(legs, fastest) {
   return el('li', {}, button, steps);
 }
 
-function render({ regular, active, incomplete }) {
+// Why a fallback option is shown: { text, over }, where `over` means beyond a setting.
+function explain(why, legs, settings) {
+  if (why.kind === 'over') return { over: true, text: `Walk is ${why.pct}% longer, above your ${settings.extraPct}% limit` };
+  const last = legs.at(-1), walk = last.end - last.start;
+  return walk > settings.walkMin * MINUTE
+    ? { over: true, text: `Get off early: ${duration(walk)} walk, above your ${settings.walkMin} min setting` }
+    : { over: false, text: 'Get off early and walk the rest' };
+}
+
+function render({ regular, active, fallback, incomplete }, settings) {
   const fastest = regular.length ? Math.min(...regular.map((legs) => legs.at(-1).end)) : null;
-  $('active').replaceChildren(...active.map((legs) => option(legs, fastest)));
+  $('active').replaceChildren(...active.map((legs, i) => option(legs, fastest, fallback && explain(fallback[i], legs, settings))));
   $('regular').replaceChildren(...regular.map((legs) => option(legs, fastest)));
   const notes = [];
-  if (!active.length) notes.push('Nothing active fits your settings.');
+  if (!active.length) notes.push('No walk of under 4 hours could be found for this trip.');
+  if (fallback) notes.push('No full swap fits your settings. The closest option with more walking:');
   if (incomplete) notes.push('Some walks could not be checked, so this list may be incomplete.');
   $('active-note').textContent = notes.join(' ');
   $('status').textContent = regular.length ? '' : active.length ? 'No public transport found.' : 'No route found.';
@@ -163,6 +174,7 @@ async function run() {
   current?.abort();
   current = new AbortController();
   const { signal } = current;
+  const settings = readSettings();
   $('results').hidden = true;
   $('retry').hidden = true;
   $('status').textContent = 'Finding routes...';
@@ -171,11 +183,11 @@ async function run() {
       from: chosen.from,
       to: chosen.to,
       time: $('time').value ? new Date($('time').value).getTime() : Date.now(),
-      settings: readSettings(),
+      settings,
       provider,
       signal,
     });
-    if (!signal.aborted) render(result);
+    if (!signal.aborted) render(result, settings);
   } catch {
     if (signal.aborted) return; // a newer search has taken over
     $('status').textContent = 'The route service is not responding.';
