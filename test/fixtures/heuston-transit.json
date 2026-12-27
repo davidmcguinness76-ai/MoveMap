@@ -1,0 +1,141 @@
+{
+ "direct": [],
+ "itineraries": [
+  {
+   "duration": 1560,
+   "legs": [
+    {
+     "mode": "WALK",
+     "from": {
+      "name": "START",
+      "lat": 53.3464,
+      "lon": -6.2922
+     },
+     "to": {
+      "name": "Heuston",
+      "lat": 53.34668399999999,
+      "lon": -6.291857
+     },
+     "startTime": "2027-01-12T09:02:00Z",
+     "endTime": "2027-01-12T09:04:00Z",
+     "legGeometry": {
+      "points": "_f_wdBtm`_KC_AcCZaDd@??MgF??AcB??GwB??dHwCPcA??CiC??wACsLz@",
+      "precision": 6,
+      "length": 18
+     }
+    },
+    {
+     "mode": "TRAM",
+     "from": {
+      "name": "Heuston",
+      "lat": 53.34668399999999,
+      "lon": -6.291857
+     },
+     "to": {
+      "name": "Abbey St.",
+      "lat": 53.34859,
+      "lon": -6.2584944
+     },
+     "startTime": "2027-01-12T09:04:00Z",
+     "endTime": "2027-01-12T09:15:00Z",
+     "routeShortName": "Red",
+     "agencyName": "LUAS",
+     "headsign": "The Point",
+     "legGeometry": {
+      "points": "wv_wdB`x__K?{AeJl@yBPkA?{@?}@AsAWyBO}@C_DVqL`AgKv@oBR{@Ge@Eu@Uw@g@s@o@e@g@]k@u@mAYiAa@{A]sBWoBGiCC}B?oLB_Y?yKCuKa@}ZE{ILmK\\eb@rAcjAl@qi@NkILcMFeENyQl@ye@\\u^NgDLoD^iF\\kFnCw\\NcC|D{d@|Esk@hC_d@xB}e@vHo`Bz@kQt@_XNgN?}IWsLYeQScLR_L`@kTDkFn@iS?mA^gNDsCFuZ?_G?cT?yD?_R?cKDkNV_JzAyNvDmi@r@qKNiCJcDXcE?WhBi_@NeAFyALiCVcFXkI?aGa@qGeDys@IeBuDim@{AcXW}G{@ePkGmv@_CwZsAgQWuFGwASsKYoJ]mKk@qI_@eEqBeViAgN{Cu_@WeE{@{KMsBcBeUs@{HGkAEg@mBoUM{A_D__@w@oHiAgNe@{Ee@iJWmH]aH{AmVyA}Ug@qG{@uN}Ac]gBi_@{Aq\\{Aw[e@mJa@yGg@qLS}AKyCW_DMuB]}Gu@uHaA_Mg@mHoAePScD{@V",
+      "precision": 6,
+      "length": 149
+     }
+    },
+    {
+     "mode": "WALK",
+     "from": {
+      "name": "Abbey St.",
+      "lat": 53.34859,
+      "lon": -6.2584944
+     },
+     "to": {
+      "name": "END",
+      "lat": 53.3438,
+      "lon": -6.2546
+     },
+     "startTime": "2027-01-12T09:15:00Z",
+     "endTime": "2027-01-12T09:28:00Z",
+     "legGeometry": {
+      "points": "}lcwdBrr~|JJnB??Qz@??v@Y??n@U??t@W??dCrY??rB~S??zAb@??pe@_Q??^vC??RvA??d@tD??\\?RJT^Hx@??`DkA??|Aq@??v@_@??VK??xVcL??XM??zAo@??`Bu@??hAe@??lAIj@L??rCF??zBc@??FC??Rl@Xf@d@\\rCE??h]U??rJK??dAe@??tAC??~AC??b@h@tYI??T@xAH??rAH??z@D??lGY??Zk@??z@wA??n@eA??tCdGlCjErH~FpGbFpBn@pCH???m@??HoJ???a@^wR??@}A??h@cb@??\\wY??LuT??`TV??zAsaA??ZuU??@w@??j@}Q??`@wW??DgC??d@sZ??p@DvDV??r@B",
+      "precision": 6,
+      "length": 132
+     }
+    }
+   ]
+  },
+  {
+   "duration": 1500,
+   "legs": [
+    {
+     "mode": "WALK",
+     "from": {
+      "name": "START",
+      "lat": 53.3464,
+      "lon": -6.2922
+     },
+     "to": {
+      "name": "Heuston",
+      "lat": 53.34668399999999,
+      "lon": -6.291857
+     },
+     "startTime": "2027-01-12T09:05:00Z",
+     "endTime": "2027-01-12T09:07:00Z",
+     "legGeometry": {
+      "points": "_f_wdBtm`_KC_AcCZaDd@??MgF??AcB??GwB??dHwCPcA??CiC??wACsLz@",
+      "precision": 6,
+      "length": 18
+     }
+    },
+    {
+     "mode": "TRAM",
+     "from": {
+      "name": "Heuston",
+      "lat": 53.34668399999999,
+      "lon": -6.291857
+     },
+     "to": {
+      "name": "Abbey St.",
+      "lat": 53.34859,
+      "lon": -6.2584944
+     },
+     "startTime": "2027-01-12T09:07:00Z",
+     "endTime": "2027-01-12T09:17:00Z",
+     "routeShortName": "Red",
+     "agencyName": "LUAS",
+     "headsign": "The Point",
+     "legGeometry": {
+      "points": "wv_wdB`x__K?{AeJl@yBPkA?{@?}@AsAWyBO}@C_DVqL`AgKv@oBR{@Ge@Eu@Uw@g@s@o@e@g@]k@u@mAYiAa@{A]sBWoBGiCC}B?oLB_Y?yKCuKa@}ZE{ILmK\\eb@rAcjAl@qi@NkILcMFeENyQl@ye@\\u^NgDLoD^iF\\kFnCw\\NcC|D{d@|Esk@hC_d@xB}e@vHo`Bz@kQt@_XNgN?}IWsLYeQScLR_L`@kTDkFn@iS?mA^gNDsCFuZ?_G?cT?yD?_R?cKDkNV_JzAyNvDmi@r@qKNiCJcDXcE?WhBi_@NeAFyALiCVcFXkI?aGa@qGeDys@IeBuDim@{AcXW}G{@ePkGmv@_CwZsAgQWuFGwASsKYoJ]mKk@qI_@eEqBeViAgN{Cu_@WeE{@{KMsBcBeUs@{HGkAEg@mBoUM{A_D__@w@oHiAgNe@{Ee@iJWmH]aH{AmVyA}Ug@qG{@uN}Ac]gBi_@{Aq\\{Aw[e@mJa@yGg@qLS}AKyCW_DMuB]}Gu@uHaA_Mg@mHoAePScD{@V",
+      "precision": 6,
+      "length": 149
+     }
+    },
+    {
+     "mode": "WALK",
+     "from": {
+      "name": "Abbey St.",
+      "lat": 53.34859,
+      "lon": -6.2584944
+     },
+     "to": {
+      "name": "END",
+      "lat": 53.3438,
+      "lon": -6.2546
+     },
+     "startTime": "2027-01-12T09:17:00Z",
+     "endTime": "2027-01-12T09:30:00Z",
+     "legGeometry": {
+      "points": "}lcwdBrr~|JJnB??Qz@??v@Y??n@U??t@W??dCrY??rB~S??zAb@??pe@_Q??^vC??RvA??d@tD??\\?RJT^Hx@??`DkA??|Aq@??v@_@??VK??xVcL??XM??zAo@??`Bu@??hAe@??lAIj@L??rCF??zBc@??FC??Rl@Xf@d@\\rCE??h]U??rJK??dAe@??tAC??~AC??b@h@tYI??T@xAH??rAH??z@D??lGY??Zk@??z@wA??n@eA??tCdGlCjErH~FpGbFpBn@pCH???m@??HoJ???a@^wR??@}A??h@cb@??\\wY??LuT??`TV??zAsaA??ZuU??@w@??j@}Q??`@wW??DgC??d@sZ??p@DvDV??r@B",
+      "precision": 6,
+      "length": 132
+     }
+    }
+   ]
+  }
+ ]
+}
