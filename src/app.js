@@ -42,13 +42,44 @@ const chosen = {};
 
 function setUpPlaceSearch(id) {
   const input = $(id), list = $(`${id}-places`);
-  let timer, request;
-  input.addEventListener('input', () => {
+  let timer, request, turn = 0;
+
+  function choose(place) {
+    chosen[id] = place;
+    input.value = place.name;
+    input.setCustomValidity('');
+    list.replaceChildren();
+  }
+  // Forget the last choice and anything still being looked up.
+  function clear() {
+    turn++;
     chosen[id] = null;
     input.setCustomValidity('Choose a place from the list');
     clearTimeout(timer);
     request?.abort();
     list.replaceChildren();
+  }
+
+  $(`${id}-here`).addEventListener('click', () => {
+    clear();
+    input.value = '';
+    const mine = turn;
+    const say = (text) => { if (mine === turn) list.replaceChildren(el('li', {}, text)); };
+    if (!navigator.geolocation) return say('This browser cannot share your location.');
+    say('Finding your location...');
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        if (mine === turn) choose({ name: 'Current location', lat: +coords.latitude.toFixed(5), lon: +coords.longitude.toFixed(5) });
+      },
+      (error) => say(error.code === error.PERMISSION_DENIED
+        ? 'Location is blocked. Allow it for this site in your browser settings, or type a place.'
+        : 'Your location could not be found. Try again, or type a place.'),
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 },
+    );
+  });
+
+  input.addEventListener('input', () => {
+    clear();
     const text = input.value.trim();
     if (text.length < 3) return;
     timer = setTimeout(async () => {
@@ -60,10 +91,7 @@ function setUpPlaceSearch(id) {
         list.replaceChildren(...places.map((place) => {
           const button = el('button', { type: 'button' }, `${place.name} (${place.area})`);
           button.addEventListener('click', () => {
-            chosen[id] = place;
-            input.value = place.name;
-            input.setCustomValidity('');
-            list.replaceChildren();
+            choose(place);
             input.focus();
           });
           return el('li', {}, button);

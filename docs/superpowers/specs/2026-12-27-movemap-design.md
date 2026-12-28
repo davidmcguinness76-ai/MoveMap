@@ -16,7 +16,7 @@ A journey planner for Ireland and the UK that puts walking first when it costs a
 
 ## Screen
 
-- Inputs: from, to (both with place search), and depart time, defaulting to now.
+- Inputs: from, to (both with place search and a "Use my location" button), and depart time, defaulting to now.
 - Settings, saved in the browser's local storage:
   - Always walk up to X minutes. Default 15.
   - Extra time limit P percent. Default 40.
@@ -64,7 +64,7 @@ Walks over 4 hours are never offered, so a trip with no usable stops and only lo
 
 ## Request budget
 
-At most 15 routing requests per search, including the first and any re-planning. Transitous asks projects above 720 requests a day to get in touch, so this allows about 48 searches a day. Requests go first to completing options with every accepted stretch replaced, then to the single-replacement ones. Requests are sent one at a time, because Transitous refuses bursts. No new requests start more than 15 seconds into a search. Place search waits for a pause in typing. If the budget or time runs out before every candidate is checked, the app says the active list may be incomplete.
+At most 15 routing requests per search, including the first and any re-planning. A request that is refused, dropped or times out is tried once more after a second. Transitous asks projects above 720 requests a day to get in touch, so this allows about 48 searches a day. Requests go first to completing options with every accepted stretch replaced, then to the single-replacement ones. Requests are sent one at a time, because Transitous refuses bursts. No new requests start more than 15 seconds into a search. Place search waits for a pause in typing. If the budget or time runs out before every candidate is checked, the app says the active list may be incomplete.
 
 ## Errors
 

@@ -13,10 +13,16 @@
   <main>
     <h1>MoveMap</h1>
     <form id="search">
-      <label for="from">From</label>
+      <div class="field">
+        <label for="from">From</label>
+        <button id="from-here" type="button" class="here" aria-label="Use my location for From">📍 Use my location</button>
+      </div>
       <input id="from" autocomplete="off" required>
       <ul id="from-places" class="places" aria-label="Matches for From"></ul>
-      <label for="to">To</label>
+      <div class="field">
+        <label for="to">To</label>
+        <button id="to-here" type="button" class="here" aria-label="Use my location for To">📍 Use my location</button>
+      </div>
       <input id="to" autocomplete="off" required>
       <ul id="to-places" class="places" aria-label="Matches for To"></ul>
       <label for="time">Leave at (blank means now)</label>

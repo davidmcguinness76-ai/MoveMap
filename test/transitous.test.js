@@ -49,13 +49,39 @@ test('findPlaces labels results with area and country', async (t) => {
   assert.deepEqual(await findPlaces('heuston'), [{ name: 'Dublin Heuston', area: 'Dublin, IE', lat: 53.3, lon: -6.2 }]);
 });
 
+test('a refused or dropped request is tried once more, a bad one is not', async (t) => {
+  let replies;
+  const fetch = t.mock.method(globalThis, 'fetch', async () => {
+    const next = replies.shift();
+    if (next instanceof Error) throw next;
+    return next;
+  });
+  replies = [reply({}, 429), reply([])];
+  assert.deepEqual(await findPlaces('a'), []);
+  replies = [new TypeError('network'), reply([])];
+  assert.deepEqual(await findPlaces('a'), []);
+  replies = [reply({}, 503), reply({}, 503), reply([])];
+  await assert.rejects(findPlaces('a'), /503/);
+  assert.equal(fetch.mock.callCount(), 6);
+  replies = [reply({}, 400), reply([])];
+  await assert.rejects(findPlaces('a'), /400/);
+  assert.equal(fetch.mock.callCount(), 7);
+});
+
+test('a cancelled request is not tried again', async (t) => {
+  const stop = new AbortController();
+  const fetch = t.mock.method(globalThis, 'fetch', async () => { stop.abort(); throw new Error('aborted'); });
+  await assert.rejects(findPlaces('a', stop.signal));
+  assert.equal(fetch.mock.callCount(), 1);
+});
+
 test('requests never overlap, and a failure does not block the next one', async (t) => {
   let running = 0, most = 0, calls = 0;
   t.mock.method(globalThis, 'fetch', async () => {
     most = Math.max(most, ++running);
     await new Promise((done) => setTimeout(done, 5));
     running--;
-    return ++calls === 1 ? reply({}, 429) : reply([]);
+    return ++calls === 1 ? reply({}, 400) : reply([]);
   });
   const results = await Promise.allSettled([findPlaces('a'), findPlaces('b'), findPlaces('c')]);
   assert.deepEqual(results.map((r) => r.status), ['rejected', 'fulfilled', 'fulfilled']);

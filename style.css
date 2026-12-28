@@ -11,6 +11,8 @@ button { background: #fff; color: inherit; cursor: pointer; }
 button[type=submit] { margin-top: .5rem; background: var(--green); color: #fff; border: 0; font-weight: 600; }
 button:disabled { opacity: .6; }
 ul, ol { margin: 0; padding: 0; list-style: none; }
+.field { display: flex; justify-content: space-between; align-items: center; }
+.here { width: auto; border: 0; padding: 0 .25rem; color: var(--green); font-weight: 600; }
 .places button { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; text-align: left; }
 .settings { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; align-items: end; }
 .options { display: grid; gap: .5rem; }

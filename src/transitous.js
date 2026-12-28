@@ -4,15 +4,28 @@ const BASE = 'https://api.transitous.org/api';
 // Transitous refuses bursts with HTTP 429, so requests run strictly one at a time.
 let queue = Promise.resolve();
 
+const RETRY_AFTER = 1000;
+
+async function request(url, signal) {
+  signal?.throwIfAborted();
+  const timeout = AbortSignal.timeout(8000);
+  const res = await fetch(url, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
+  if (!res.ok) throw Object.assign(new Error(`Transitous returned ${res.status}`), { status: res.status });
+  return res.json();
+}
+
 function get(path, params, signal) {
+  const url = `${BASE}/${path}?${new URLSearchParams(params)}`;
   const run = queue.then(async () => {
-    signal?.throwIfAborted();
-    const timeout = AbortSignal.timeout(10_000);
-    const res = await fetch(`${BASE}/${path}?${new URLSearchParams(params)}`, {
-      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-    });
-    if (!res.ok) throw new Error(`Transitous returned ${res.status}`);
-    return res.json();
+    try {
+      return await request(url, signal);
+    } catch (error) {
+      // Try once more if refused, dropped or timed out, but not if cancelled or our own mistake.
+      const ourMistake = error.status < 500 && error.status !== 429;
+      if (signal?.aborted || ourMistake) throw error;
+      await new Promise((done) => setTimeout(done, RETRY_AFTER));
+      return request(url, signal);
+    }
   });
   queue = run.catch(() => {});
   return run;
